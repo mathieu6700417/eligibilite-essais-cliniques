@@ -1,0 +1,25 @@
+[project]
+name = "trialmatch"
+version = "0.1.0"
+description = "Éligibilité patient-critère par LLM : politique du silence, tests sur TrialGPT et TREC"
+readme = "README.md"
+authors = [
+    { name = "Mathieu" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "pandas>=3.1.2",
+    "pyarrow>=26.0.1",
+    "pydantic>=2.14.4",
+    "requests>=2.34.2",
+]
+
+
+[build-system]
+requires = ["uv_build>=0.9.18,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
