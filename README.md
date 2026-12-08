@@ -110,12 +110,13 @@ l'agrégation linéaire, la différence n'est pas significative. L'ordre de gran
 à TrialGPT (0,79 à 0,80 avec GPT-4), mais mon test est plus facile : uniquement des essais jugés,
 échantillon équilibré, une seule cohorte. La comparaison n'est qu'indicative.
 
-### 4. Lien avec le papier d'Inato
+### 4. Travaux proches
 
-Le papier d'Inato ([arXiv 2503.15374](https://arxiv.org/abs/2503.15374)) évalue critère par
-critère et garde une revue humaine ; il ne rend pas de verdict automatique par patient. Les
-agrégations par essai ci-dessus sont des instruments de mesure imposés par les jugements TREC,
-pas une proposition de produit.
+TrialGPT (Jin et al., 2024) étiquette les critères un par un puis agrège en score par essai ;
+l'étape 3 reprend cette idée. Callies et al. ([arXiv 2503.15374](https://arxiv.org/abs/2503.15374))
+évaluent aussi critère par critère, sur de vrais dossiers, et laissent la décision finale à une
+revue humaine. Ici, les verdicts et scores par essai servent seulement à se comparer aux
+jugements TREC.
 
 ## Limites
 
