@@ -1,4 +1,4 @@
-# Éligibilité aux essais cliniques : que faire quand le dossier ne dit rien ?
+# Éligibilité aux essais cliniques
 
 Un modèle de langage lit une courte note patient et un critère d'éligibilité d'un essai clinique.
 Il doit dire si le critère est rempli (`met`), non rempli (`unmet`), inconnu (`unknown`) ou sans
