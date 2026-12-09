@@ -258,10 +258,3 @@ redonnera pas exactement les mêmes labels.
 
 Coût indicatif : environ 10,4 $ pour toute l'étude, dont 1,55 $ pour TREC 2021, 2,07 $ pour
 TREC 2022 et 2,89 $ pour Qwen.
-
-## Licence et citation
-
-Je ne fournis pas de licence pour le code. Les annotations TrialGPT sont dans le domaine public
-(NIH/NLM). Si vous utilisez ces données, citez : Jin Q. et al., « Matching Patients to Clinical
-Trials with Large Language Models », *Nature Communications*, 2024. Pour les données TREC Clinical
-Trials, voir les pages du NIST citées plus haut.
