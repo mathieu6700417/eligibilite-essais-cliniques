@@ -110,7 +110,45 @@ l'agrégation linéaire, la différence n'est pas significative. L'ordre de gran
 à TrialGPT (0,79 à 0,80 avec GPT-4), mais mon test est plus facile : uniquement des essais jugés,
 échantillon équilibré, une seule cohorte. La comparaison n'est qu'indicative.
 
-### 4. Travaux proches
+### 4. Un second modèle : Qwen 3.7 plus
+
+Pour voir si la politique ne marche qu'avec un modèle, j'ai repassé V1 et V3 sur heldout avec
+`qwen/qwen3.7-plus`, sans rien changer d'autre (mêmes prompts, même politique, 3 répétitions,
+protocole écrit avant la passe).
+
+| heldout (609 paires) | luna V1 | luna V3 | Qwen V1 | Qwen V3 |
+|---|---|---|---|---|
+| Accord avec les médecins | 50,9 % | 78,5 % | 52,4 % | 80,5 % |
+| Coût des 3 répétitions | 0,40 $ | 0,62 $ | 1,07 $ | 1,82 $ |
+| Temps médian par critère | 1,9 s | 2,4 s | 8,8 s | 13,1 s |
+
+La politique apporte le même gain aux deux modèles (+28 points). Entre Qwen et luna, l'écart
+n'est pas significatif (+2 points, p = 0,16). Qwen coûte environ trois fois plus et répond quatre
+à cinq fois plus lentement, parce qu'il raisonne longuement avant de répondre. Les erreurs ne
+sont pas les mêmes : Qwen applique « le silence vaut non » y compris là où les médecins ont
+gardé `unknown`. Je n'ai pas passé TREC 2022 avec Qwen : le coût prévu dépassait le plafond que
+je m'étais fixé.
+
+### 5. Deux analyses après coup
+
+Ces deux analyses ont été décidées après avoir vu les résultats. Elles décrivent ces données,
+elles ne valent pas test.
+
+**Les phrases citées.** Chaque réponse cite les phrases de la note qui la justifient. Les
+médecins de TrialGPT ont eux aussi marqué les phrases utiles. Quand ils en ont marqué, V3 en
+cite au moins une dans 95 % des cas (V1 : 91 %). Mais quand ils n'en ont marqué aucune, V3 cite
+quand même une phrase une fois sur deux (V1 : 28 %, GPT-4 : jamais). La politique pousse le
+modèle à conclure, et il trouve alors une phrase à citer, même peu pertinente.
+
+**Quels critères faire relire.** J'ai lancé deux répétitions de plus de V3 sur heldout (5 au
+total, 0,47 $). Quand les 5 répétitions donnent le même label (88 % des critères), le vote est
+juste dans 83 % des cas. Quand elles divergent, il n'est juste qu'environ 4 fois sur 10. Une règle
+simple : faire relire par une personne les critères dont les répétitions divergent, et tous ceux
+dont le label écarterait le patient. Il reste 85 % des critères décidés automatiquement, avec
+84 % d'accord, et plus aucune exclusion à tort sans relecture. Cela fait 1,3 critère à relire
+par paire patient-essai.
+
+### 6. Travaux proches
 
 TrialGPT (Jin et al., 2024) étiquette les critères un par un puis agrège en score par essai ;
 l'étape 3 reprend cette idée. Callies et al. ([arXiv 2503.15374](https://arxiv.org/abs/2503.15374))
@@ -121,8 +159,8 @@ jugements TREC.
 ## Limites
 
 Les patients sont fictifs et les notes très courtes ; « le silence vaut non » est une convention
-sur ce type de résumé, pas sur un vrai dossier. Un seul modèle a été testé
-(`openai/gpt-5.6-luna` via OpenRouter). La lecture des désaccords et la politique ont été rédigées
+sur ce type de résumé, pas sur un vrai dossier. Deux modèles seulement ont été testés
+(`openai/gpt-5.6-luna`, et `qwen/qwen3.7-plus` sur heldout uniquement). La lecture des désaccords et la politique ont été rédigées
 avec Claude, pas par un clinicien. Les labels TrialGPT sont probablement influencés par GPT-4. Le
 découpage des critères TREC est heuristique et produit à lui seul des exclusions à tort. Les
 tests TREC n'ont qu'une répétition par variante, alors que 10,2 % des labels V3 changent d'une
@@ -144,10 +182,13 @@ répétition à l'autre sur heldout.
 | `trial_level` | verdict par essai avec la règle stricte, comparaison aux jugements TREC 2021 |
 | `llm_aggregate` | second appel au modèle : score d'éligibilité par paire patient-essai |
 | `trial_scores` | scores par essai, AUROC, NDCG@10, différences appariées |
+| `evidence` | phrases citées par le modèle comparées aux phrases marquées par les médecins |
+| `uncertainty` | accord entre répétitions et règles de relecture humaine |
+| `compare_models` | comparaison luna / Qwen sur heldout |
 
 `prompts/` contient `v1.md`, `v3.md` (avec un emplacement `{{policy}}`) et `agg_llm.md`.
 `policies/policy.md` est la politique de lecture figée (sha256 `342299aa...`).
-`tests/` contient des tests sans réseau (client simulé, métriques, garde-fou, rapport).
+`tests/` contient des tests sans réseau (client simulé, métriques, garde-fou, rapport, phrases citées, incertitude).
 
 ## Reproduire
 
@@ -190,6 +231,17 @@ uv run python -m trialmatch.trial_scores --split trec2022 \
     --agg-v3 results/agg-v3-p342299aa-openai-gpt-5.6-luna-trec2022.jsonl \
     --out results/trec2022-trial-scores.md
 
+# Qwen, analyses après coup
+uv run python -m trialmatch.run --split heldout --prompt v1 --reps 3 --model qwen/qwen3.7-plus --i-froze-the-policy
+uv run python -m trialmatch.run --split heldout --prompt v3 --reps 3 --model qwen/qwen3.7-plus --i-froze-the-policy
+uv run python -m trialmatch.compare_models   # tableaux sur la sortie standard
+uv run python -m trialmatch.evidence         # écrit results/evidence-report.md
+# répétitions 4 et 5 de V3 heldout (luna) : les 3 premières sont sautées, seules 4 et 5 sont lancées
+uv run python -m trialmatch.run --split heldout --prompt v3 --reps 5 --i-froze-the-policy
+mkdir -p results/uncertainty-reps
+mv results/v3-p342299aa-openai-gpt-5.6-luna-heldout-rep{4,5}.jsonl results/uncertainty-reps/
+uv run python -m trialmatch.uncertainty      # écrit results/uncertainty-report.md et uncertainty-curve.csv
+
 uv run pytest                          # tests sans réseau
 ```
 
@@ -204,8 +256,8 @@ Les passes reprennent là où elles s'étaient arrêtées : les lignes réussies
 erreur sont retentées. Les sorties du modèle ne sont pas déterministes ; une nouvelle passe ne
 redonnera pas exactement les mêmes labels.
 
-Coût indicatif : environ 7 $ pour toute l'étude, dont 1,55 $ pour TREC 2021 et 2,07 $ pour
-TREC 2022.
+Coût indicatif : environ 10,4 $ pour toute l'étude, dont 1,55 $ pour TREC 2021, 2,07 $ pour
+TREC 2022 et 2,89 $ pour Qwen.
 
 ## Licence et citation
 
